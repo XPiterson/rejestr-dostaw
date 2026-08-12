@@ -504,7 +504,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, set, update, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, inMemoryPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // --- Twoja konfiguracja Firebase (bezpieczne do umieszczenia w publicznym kodzie) ---
 const firebaseConfig = {
@@ -520,6 +520,12 @@ const fbApp = initializeApp(firebaseConfig);
 const db = getDatabase(fbApp);
 const auth = getAuth(fbApp);
 const deliveriesRef = ref(db, 'deliveries');
+
+// Wymagaj hasła przy KAŻDYM wejściu: nie zapamiętuj logowania między
+// wizytami (inMemoryPersistence znika przy każdym odświeżeniu strony)
+// i na wszelki wypadek wyloguj wszelkie stare, zapamiętane sesje.
+setPersistence(auth, inMemoryPersistence).catch(()=>{});
+signOut(auth).catch(()=>{});
 
 // Hasło dostępu — zmień tekst między cudzysłowami, żeby ustawić własne.
 // Prawdziwa ochrona danych jest w regułach Firebase (auth != null),
