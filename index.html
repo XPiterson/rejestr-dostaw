@@ -521,6 +521,11 @@ const db = getDatabase(fbApp);
 const auth = getAuth(fbApp);
 const deliveriesRef = ref(db, 'deliveries');
 
+// Hasło dostępu — zmień tekst między cudzysłowami, żeby ustawić własne.
+// Prawdziwa ochrona danych jest w regułach Firebase (auth != null),
+// to hasło to tylko pierwsza "bramka" na wejściu do strony.
+const ACCESS_PASSWORD = "Dostawy2026!";
+
 // ---------- ekran hasła ----------
 const gateEl = document.getElementById('gate');
 const appRoot = document.getElementById('appRoot');
