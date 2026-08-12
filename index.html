@@ -300,10 +300,40 @@
     .field-grid{grid-template-columns:1fr;}
     .ticket-grid{grid-template-columns:repeat(2,1fr);}
   }
+
+  /* ---------- Password gate ---------- */
+  .gate{
+    position:fixed; inset:0; background:linear-gradient(135deg,var(--navy-900),var(--navy-700));
+    display:flex; align-items:center; justify-content:center; z-index:1000; padding:20px;
+  }
+  .gate-card{
+    background:var(--paper); border-radius:18px; padding:32px 26px; max-width:360px; width:100%;
+    box-shadow:var(--shadow); text-align:center;
+  }
+  .gate-card .brand-mark{margin:0 auto 14px;}
+  .gate-card h2{font-family:'Barlow Condensed',sans-serif; font-size:22px; text-transform:uppercase; margin:0 0 6px;}
+  .gate-card p{font-size:13px; color:var(--muted); margin:0 0 20px;}
+  .gate-card input{text-align:center; font-size:17px; letter-spacing:0.05em;}
+  .gate-card .submit-btn{margin-top:14px;}
+  .gate-err{color:var(--red); font-size:12.5px; font-weight:600; min-height:18px; margin-top:10px;}
+  .gate-spinner{display:none; margin-top:10px; font-size:12.5px; color:var(--muted);}
 </style>
 </head>
 <body>
-<div class="app">
+
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="brand-mark">IN</div>
+    <h2>Rejestr Dostaw</h2>
+    <p>Podaj hasło dostępu, żeby wejść do formularza.</p>
+    <input type="password" id="gatePassword" placeholder="Hasło">
+    <button class="submit-btn" id="gateSubmit" style="margin-top:14px;">Wejdź</button>
+    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-spinner" id="gateSpinner">Sprawdzanie...</div>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
 
   <div class="topbar">
     <div class="topbar-row">
@@ -474,6 +504,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, set, update, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // --- Twoja konfiguracja Firebase (bezpieczne do umieszczenia w publicznym kodzie) ---
 const firebaseConfig = {
@@ -487,7 +518,43 @@ const firebaseConfig = {
 };
 const fbApp = initializeApp(firebaseConfig);
 const db = getDatabase(fbApp);
+const auth = getAuth(fbApp);
 const deliveriesRef = ref(db, 'deliveries');
+
+// ---------- ekran hasła ----------
+const gateEl = document.getElementById('gate');
+const appRoot = document.getElementById('appRoot');
+const gatePassword = document.getElementById('gatePassword');
+const gateSubmit = document.getElementById('gateSubmit');
+const gateErr = document.getElementById('gateErr');
+const gateSpinner = document.getElementById('gateSpinner');
+
+function showApp(){
+  gateEl.style.display = 'none';
+  appRoot.style.display = 'block';
+}
+async function tryEnter(){
+  gateErr.textContent = '';
+  if(gatePassword.value !== ACCESS_PASSWORD){
+    gateErr.textContent = 'Błędne hasło. Spróbuj ponownie.';
+    return;
+  }
+  gateSubmit.disabled = true;
+  gateSpinner.style.display = 'block';
+  try{
+    await signInAnonymously(auth); // odblokowuje dostęp do bazy wg reguł Firebase
+  }catch(e){
+    gateErr.textContent = 'Nie udało się połączyć — sprawdź internet.';
+    gateSubmit.disabled = false;
+    gateSpinner.style.display = 'none';
+  }
+}
+gateSubmit.addEventListener('click', tryEnter);
+gatePassword.addEventListener('keydown', e=>{ if(e.key==='Enter') tryEnter(); });
+
+onAuthStateChanged(auth, (user)=>{
+  if(user){ showApp(); }
+});
 
 (function(){
   const PLANNERS = JSON.parse(document.getElementById('plannersData').textContent);
